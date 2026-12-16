@@ -3768,6 +3768,38 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=docum
  els.forEach(function(el){io.observe(el)});
 })();
 </script>
+
+<style id="variantes-site">.variante-select{width:100%;min-height:48px;margin:10px 0;border:1px solid #e8d5bd;border-radius:12px;padding:10px 12px;font-size:16px;background:#fff}</style>
+<script>
+(function(){
+ function money(s){return parseFloat(s.replace(/\./g,'').replace(',','.'))}
+ document.querySelectorAll('.produto-card').forEach(function(card){
+  var priceEl=card.querySelector('.price'); if(!priceEl)return;
+  var txt=priceEl.textContent.trim(); var opts=[];
+  if(/\/kg/.test(txt)){
+    var base=money(txt.match(/R\$\s*([0-9.,]+)/)[1]);
+    [0.5,1,1.5,2,2.5,3].forEach(function(kg){opts.push({label:kg.toString().replace('.',',')+' kg — R$ '+(base*kg).toFixed(2).replace('.',','),price:base*kg,suffix:' ('+kg.toString().replace('.',',')+' kg)'});});
+  }else{
+    var parts=txt.split('·');
+    if(parts.length>1){parts.forEach(function(part){var m=part.match(/(.+?)R\$\s*([0-9.,]+)/);if(m)opts.push({label:part.trim(),price:money(m[2]),suffix:' ('+m[1].trim()+')'});});}
+  }
+  if(opts.length<2)return;
+  var sel=document.createElement('select');sel.className='variante-select';sel.setAttribute('aria-label','Escolha tamanho ou peso');
+  opts.forEach(function(o,i){var op=document.createElement('option');op.value=i;op.textContent=o.label;sel.appendChild(op);});
+  if(/\/kg/.test(txt))sel.value='1';
+  var btn=card.querySelector('.produto-btn'); if(btn)btn.parentNode.insertBefore(sel,btn);
+  card._variantes=opts; card._varianteSel=sel;
+ });
+ document.addEventListener('click',function(e){
+  var btn=e.target.closest('.produto-btn'); if(!btn)return;
+  var card=btn.closest('.produto-card'); if(!card||!card._variantes)return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  var o=card._variantes[parseInt(card._varianteSel.value,10)];
+  var name=card.querySelector('h3').textContent.trim()+o.suffix;
+  if(typeof addItemToCart==='function')addItemToCart(name,o.price,'unidade');
+ },true);
+})();
+</script>
 </body>
 </html>
 
