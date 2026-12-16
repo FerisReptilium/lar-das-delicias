@@ -3730,6 +3730,20 @@ tog('a11y-contraste-btn','a11y-contraste','a11yContraste');
 tog('a11y-cor-btn','a11y-daltonismo','a11yDaltonismo');
 aplicar();})();
 </script>
+
+<style id="natal-close-fix">
+.close-natal-tab{position:fixed!important;top:84px!important;right:18px!important;z-index:9999!important;background:#571824!important;color:#f3d9a4!important;border:2px solid #c9a24b!important;width:56px!important;height:56px!important;font-size:1.8rem!important;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+</style>
+<script>
+document.addEventListener('click',function(e){
+ if(e.target.closest('#closeNatalTab,#natalSiteBtn')){
+  var n=document.getElementById('natalTabContent'),m=document.getElementById('mainSiteContent');
+  if(n)n.classList.remove('active'); if(m)m.style.display='block';
+  document.body.style.overflow='auto'; window.scrollTo({top:0,behavior:'smooth'});
+ }
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=document.getElementById('closeNatalTab');if(b)b.click();}});
+</script>
 </body>
 </html>
 
