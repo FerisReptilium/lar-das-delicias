@@ -3374,6 +3374,7 @@ footer a{color:#e6c87a!important}
             const existingItem = cart.find(item => item.name === productName);
             
             if (existingItem) {
+                existingItem.price = price;
                 existingItem.quantity += 1;
             } else {
                 cart.push({
@@ -3757,8 +3758,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=docum
 <script>
 (function(){
  function money(s){return parseFloat(s.replace(/\./g,'').replace(',','.'))}
+ function montarVariantes(){
  document.querySelectorAll('.produto-card').forEach(function(card){
   var priceEl=card.querySelector('.price'); if(!priceEl)return;
+  var old=card.querySelector('.variante-select'); if(old)old.remove(); card._variantes=null; card._varianteSel=null;
   var txt=priceEl.textContent.trim(); var opts=[];
   if(/\/kg/.test(txt)){
     var base=money(txt.match(/R\$\s*([0-9.,]+)/)[1]);
@@ -3774,6 +3777,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=docum
   var btn=card.querySelector('.produto-btn'); if(btn)btn.parentNode.insertBefore(sel,btn);
   card._variantes=opts; card._varianteSel=sel;
  });
+ }
+ montarVariantes(); window.__montarVariantesSite=montarVariantes;
  document.addEventListener('click',function(e){
   var btn=e.target.closest('.produto-btn'); if(!btn)return;
   var card=btn.closest('.produto-card'); if(!card||!card._variantes)return;
@@ -3782,6 +3787,37 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=docum
   var name=card.querySelector('h3').textContent.trim()+o.suffix;
   if(typeof addItemToCart==='function')addItemToCart(name,o.price,'unidade');
  },true);
+})();
+</script>
+<script id="precos-supabase">
+(function(){
+ var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFhZXVmeGV6bGl6cXFseW12ZHJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODE3MjEsImV4cCI6MjExMjk1NzcyMX0.NSejfiZV2Nk0h7TaIzJFiGvov2oxNtKbqroCWXHk5Wk';
+ function norm(t){return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();}
+ fetch('https://aaeufxezlizqqlymvdrn.supabase.co/rest/v1/produtos?select=nome,preco_texto,ativo', {headers:{'apikey':KEY,'Authorization':'Bearer '+KEY}})
+  .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(rows){
+   if(!Array.isArray(rows)||!rows.length) return;
+   var mapa={};
+   rows.forEach(function(row){ if(row&&row.nome&&row.preco_texto&&row.ativo!==false) mapa[norm(row.nome)]=String(row.preco_texto).trim(); });
+   var mudou=false;
+   document.querySelectorAll('.produto-card').forEach(function(card){
+    var h=card.querySelector('h3'); var priceEl=card.querySelector('.price');
+    if(!h||!priceEl) return;
+    var novo=mapa[norm(h.textContent)];
+    if(!novo||priceEl.textContent.trim()===novo) return;
+    priceEl.textContent=novo; mudou=true;
+    var mm=novo.match(/R\$\s*([0-9.,]+)/);
+    if(mm) card.setAttribute('data-price', parseFloat(mm[1].replace(/\./g,'').replace(',','.')).toFixed(2));
+   });
+   document.querySelectorAll('.n26-card').forEach(function(card){
+    var h=card.querySelector('h3'); var st=card.querySelector('strong');
+    if(!h||!st) return;
+    var novo=mapa[norm(h.textContent)];
+    if(novo&&st.textContent.trim()!==novo){ st.textContent=novo; mudou=true; }
+   });
+   if(mudou&&typeof window.__montarVariantesSite==='function') window.__montarVariantesSite();
+  })
+  .catch(function(){ /* fallback: mantem precos hardcoded */ });
 })();
 </script>
 </body>
