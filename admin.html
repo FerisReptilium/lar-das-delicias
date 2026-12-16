@@ -1,0 +1,35 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel — Lar das Delícias</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>body{font-family:system-ui,sans-serif;background:#fff8f3;color:#4a2410;margin:0;padding:20px}main{max-width:1000px;margin:auto}
+h1{color:#b03a5b}.card{background:#fff;border:1px solid #f3d9c8;border-radius:16px;padding:16px;margin:12px 0}
+input,select,button{padding:11px;border-radius:10px;border:1px solid #e8c9b4;font-size:16px}button{background:#b03a5b;color:#fff;border:0;font-weight:700;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.muted{color:#8a6a55}.status{font-weight:800;text-transform:uppercase;font-size:12px;background:#fde8ef;padding:4px 10px;border-radius:999px}
+</style></head><body><main>
+<h1>🩷 Painel Lar das Delícias</h1>
+<section id="login" class="card"><h2>Entrar</h2><div class="row">
+<input id="email" type="email" placeholder="E-mail" autocomplete="email">
+<input id="senha" type="password" placeholder="Senha" autocomplete="current-password">
+<button id="entrar">Entrar</button></div><p id="erro" class="muted"></p></section>
+<section id="painel" hidden>
+<div class="row"><button id="atualizar">↻ Atualizar pedidos</button><button id="sair">Sair</button></div>
+<h2>Pedidos</h2><div id="pedidos"></div>
+<h2>Produtos e preços</h2><div id="produtos"></div>
+</section></main>
+<script>
+const sb=supabase.createClient('https://aaeufxezlizqqlymvdrn.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFhZXVmeGV6bGl6cXFseW12ZHJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODE3MjEsImV4cCI6MjExMjk1NzcyMX0.NSejfiZV2Nk0h7TaIzJFiGvov2oxNtKbqroCWXHk5Wk');
+const $=id=>document.getElementById(id), money=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+async function sessao(){const{data}=await sb.auth.getSession();$('login').hidden=!!data.session;$('painel').hidden=!data.session;if(data.session)carregar();}
+$('entrar').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('senha').value});$('erro').textContent=error?error.message:'';sessao();};
+$('sair').onclick=async()=>{await sb.auth.signOut();sessao();};
+$('atualizar').onclick=carregar;
+async function carregar(){
+ const{data:pedidos}=await sb.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
+ $('pedidos').innerHTML=(pedidos||[]).map(p=>`<article class="card"><div class="row"><strong>#${p.numero} — ${p.cliente_nome}</strong><span class="status">${p.status.replace('_',' ')}</span><span>${money(p.total)} · reserva ${money(p.reserva)}</span></div><p>${(p.itens||[]).map(i=>`${i.q}x ${i.nome}`).join('<br>')}</p><p class="muted">${p.data_entrega||''} ${p.horario||''} · ${p.recebimento} ${p.endereco?'· '+p.endereco:''}<br>${p.observacoes||''}</p><select data-id="${p.id}" class="st">${['novo','confirmado','em_producao','pronto','entregue','cancelado'].map(s=>`<option ${s===p.status?'selected':''} value="${s}">${s.replace('_',' ')}</option>`).join('')}</select></article>`).join('')||'<p>Nenhum pedido ainda.</p>';
+ document.querySelectorAll('.st').forEach(sel=>sel.onchange=async()=>{await sb.from('pedidos').update({status:sel.value,atualizado_em:new Date().toISOString()}).eq('id',sel.dataset.id);carregar();});
+ const{data:produtos}=await sb.from('produtos').select('*').order('categoria').order('nome');
+ $('produtos').innerHTML=(produtos||[]).map(p=>`<div class="card row"><strong style="flex:1">${p.nome}</strong><input value="${p.preco_texto}" data-id="${p.id}" class="preco" style="flex:1"><button class="salvar" data-id="${p.id}">Salvar preço</button></div>`).join('');
+ document.querySelectorAll('.salvar').forEach(b=>b.onclick=async()=>{const inp=document.querySelector(`.preco[data-id="${b.dataset.id}"]`);await sb.from('produtos').update({preco_texto:inp.value}).eq('id',b.dataset.id);b.textContent='✓ Salvo';});
+}
+sessao();
+</script></body></html>
