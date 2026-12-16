@@ -3849,6 +3849,17 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=docum
  new MutationObserver(function(){aplicar()}).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
+
+<script>
+// Pedir pelo WhatsApp: adiciona ao carrinho e abre o pedido completo
+document.addEventListener('click',function(ev){
+  var a=ev.target.closest('a[href*="wa.me"]');
+  if(!a) return;
+  var card=a.closest('.product-card,.card,article,li,div');
+  var add=card?card.querySelector('button.add, .add-to-cart-btn, button[data-add]'):null;
+  if(add){ ev.preventDefault(); add.click(); var open=document.getElementById('openCartBtn'); if(open)open.click(); }
+});
+</script>
 </body>
 </html>
 
