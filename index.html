@@ -3820,6 +3820,34 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var b=docum
   .catch(function(){ /* fallback: mantem precos hardcoded */ });
 })();
 </script>
+<style id="precos-padrao">
+.produto-price{flex-direction:column!important;align-items:stretch!important;gap:12px}
+.produto-price .price{font-size:1.05rem;line-height:1.5;width:100%}
+.produto-price .price .preco-linha{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dotted #e8d5bd}
+.produto-price .price .preco-linha:last-child{border-bottom:none}
+.produto-price .price .preco-nome{font-weight:600}
+.produto-price .price .preco-valor{font-weight:700;white-space:nowrap}
+.produto-price .variante-select{margin:0!important}
+.produto-price .produto-btn{justify-content:center;width:100%}
+</style>
+<script id="precos-padrao-js">
+(function(){
+ function formatar(el){
+  if(el.dataset.formatado===el.textContent.trim())return;
+  var txt=el.textContent.trim(); if(!txt)return;
+  var partes=txt.split('·').map(function(x){return x.trim()}).filter(Boolean);
+  el.innerHTML=partes.map(function(parte){
+   var m=parte.match(/^(.*?)\s*(R\$\s*[0-9.,]+(?:\/kg)?)$/);
+   if(!m)return '<span class="preco-linha"><span class="preco-nome">'+parte+'</span></span>';
+   return '<span class="preco-linha"><span class="preco-nome">'+(m[1]||'Preço')+'</span><span class="preco-valor">'+m[2]+'</span></span>';
+  }).join('');
+  el.dataset.formatado=el.textContent.trim();
+ }
+ function aplicar(){document.querySelectorAll('.produto-price .price').forEach(formatar)}
+ aplicar();
+ new MutationObserver(function(){aplicar()}).observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
+</script>
 </body>
 </html>
 
